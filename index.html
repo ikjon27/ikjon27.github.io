@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="google" content="notranslate">
 <title>Ikjon Qurilish CRM</title>
 <meta name="application-name" content="Ikjon Qurilish CRM">
 <meta name="apple-mobile-web-app-title" content="Ikjon Qurilish CRM">
@@ -14,7 +15,8 @@
 <link rel="icon" type="image/png" href="icons/favicon.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
-  :root{--bg:#FFF4EC;--ink:#1B4369;--gold:#F9F8AF}
+  :root{--bg:#FFF4EC;--ink:#1B4369;--pine:#24525F;--line:#E8DCD2;--muted:#5C6878;--red:#B42318;--amber:#FFF1D6}
+  *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
   #app{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);background:#fff}
   #app iframe{border:0;width:100%;height:100%;display:block;background:#fff}
@@ -23,10 +25,29 @@
   #splash h1{margin:0;font-size:20px;font-weight:700}
   #splash p{margin:0;font-size:14px;opacity:.8;text-align:center;padding:0 24px}
   .bar{width:140px;height:4px;border-radius:4px;background:rgba(27,67,105,.15);overflow:hidden}
-  .bar i{display:block;width:40%;height:100%;background:#24525F;animation:mv 1.1s ease-in-out infinite}
+  .bar i{display:block;width:40%;height:100%;background:var(--pine);animation:mv 1.1s ease-in-out infinite}
   @keyframes mv{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
-  #off{display:none;margin-top:8px}
-  #off button{font:inherit;font-weight:600;padding:10px 18px;border-radius:10px;border:0;background:#24525F;color:#fff}
+  #off{display:none;margin-top:8px;flex-direction:column;gap:10px;align-items:center}
+  button{font:inherit;cursor:pointer}
+  .b{font-weight:600;padding:11px 18px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+  .b.p{background:var(--pine);color:#fff;border-color:var(--pine)}
+  .b.s{padding:6px 10px;font-size:13px}
+  #pill{position:fixed;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:5;display:none;background:#7A2E0E;color:#fff;border:0;border-radius:999px;padding:10px 14px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+  #pos{position:fixed;inset:0;z-index:6;background:var(--bg);display:none;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  #pos header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);background:#fff}
+  #pos header h2{margin:0;font-size:17px;flex:1}
+  .warn{background:var(--amber);padding:10px 14px;font-size:13px;line-height:1.4}
+  #q{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:16px;background:#fff}
+  #plist{flex:1;overflow:auto;padding:0 14px}
+  .pr{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .pr .n{flex:1;font-size:14px}.pr .n small{display:block;color:var(--muted)}
+  .pr .pp{font-weight:700;font-size:14px;white-space:nowrap}
+  #cart{background:#fff;border-top:1px solid var(--line);padding:10px 14px;max-height:45vh;overflow:auto}
+  .ci{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px}
+  .ci .n{flex:1}.ci input{width:78px;padding:7px;border:1px solid var(--line);border-radius:8px;font:inherit;text-align:right}
+  .tot{display:flex;justify-content:space-between;align-items:center;font-size:18px;font-weight:700;margin:8px 0}
+  #queue{padding:0 14px 8px;font-size:13px;color:var(--muted)}
+  #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#14263A;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:9;display:none;max-width:90vw;text-align:center}
 </style>
 </head>
 <body>
@@ -36,29 +57,123 @@
   <h1>Ikjon Qurilish CRM</h1>
   <p id="msg">Yuklanmoqda…</p>
   <div class="bar" id="bar"><i></i></div>
-  <div id="off"><button onclick="location.reload()">Qayta urinish</button></div>
+  <div id="off"><button class="b" onclick="location.reload()">Qayta urinish</button><button class="b p" id="go-pos" style="display:none">Oflayn sotuv (naqd)</button></div>
 </div>
+<button id="pill"></button>
+<div id="pos">
+  <header><h2>Oflayn sotuv · faqat naqd</h2><button class="b s" id="pos-x">Yopish</button></header>
+  <div class="warn" id="pos-warn"></div>
+  <div style="padding:10px 14px"><input id="q" placeholder="Mahsulot nomi yoki kodi" autocomplete="off"></div>
+  <div id="plist"></div>
+  <div id="cart"></div>
+  <div id="queue"></div>
+</div>
+<div id="toast"></div>
 <script>
 // CRM manzili (Apps Script → Joylashtirish → Web ilova URL). Oʻzgarsa, faqat shu qatorni almashtiring.
 const APP_URL = "https://script.google.com/macros/s/AKfycby3m1hffxESp9ARFhSoAtyB_Kd9XLmM7w0ZUNKM4UPPyaDpcPDENCsWxzuaDHwzvp3A/exec";
 
 const $ = id => document.getElementById(id);
-function offline(){ $("msg").textContent = "Internet yoʻq. Ulanib, qayta urinib koʻring."; $("bar").style.display = "none"; $("off").style.display = "block"; }
-function start(){
+const fmt = n => Math.round(Number(n) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
+const appOrigin = (() => { try { return new URL(APP_URL).origin; } catch (e) { return ""; } })();
+let child = null, childReady = false, frameLoaded = false, sending = false, cart = [];
+function toast(t) { const el = $("toast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => el.style.display = "none", 3500); }
+function now16() { const d = new Date(Date.now() + 5 * 3600e3); return d.toISOString().slice(0, 16).replace("T", " "); } // Toshkent vaqti
+const queue = () => LS.get("ikj_q", []);
+const catalog = () => LS.get("ikj_cat", null);
+function offline() {
+  $("msg").textContent = "Internet yoʻq. Ulanib, qayta urinib koʻring.";
+  $("bar").style.display = "none"; $("off").style.display = "flex";
+  const c = catalog(); $("go-pos").style.display = c && c.on && c.products && c.products.length ? "block" : "none";
+  updPill();
+}
+function updPill() {
+  const q = queue(), on = navigator.onLine, c = catalog(), p = $("pill");
+  if (q.length) { p.textContent = "Yuborilmagan: " + q.length + " chek"; p.style.display = "block"; }
+  else if (!on && frameLoaded && c && c.on) { p.textContent = "Internet yoʻq · Oflayn sotuv"; p.style.display = "block"; }
+  else p.style.display = "none";
+  $("queue").textContent = q.length ? "Telefonda saqlangan, hali yuborilmagan: " + q.length + " chek · " + fmt(q.reduce((a, s) => a + s.total, 0)) + " soʻm" : "";
+}
+function start() {
   if (!navigator.onLine) { offline(); return; }
-  // QR yorliqdan ochilgan boʻlsa (…?p=KOD) — parametrlarni CRMga uzatamiz
   const q = location.search ? (APP_URL.includes("?") ? "&" : "?") + location.search.slice(1) : "";
   const f = document.createElement("iframe");
   f.src = APP_URL + q;
   f.title = "Ikjon Qurilish CRM";
   f.allow = "camera *; clipboard-read *; clipboard-write *; fullscreen *; web-share *";
   f.referrerPolicy = "no-referrer-when-downgrade";
-  f.onload = () => { $("splash").style.opacity = "0"; setTimeout(() => $("splash").style.display = "none", 400); };
+  f.onload = () => { frameLoaded = true; $("splash").style.opacity = "0"; setTimeout(() => $("splash").style.display = "none", 400); updPill(); };
   $("app").appendChild(f);
   setTimeout(() => { if ($("splash").style.display !== "none") $("msg").textContent = "Internet sekin — biroz kuting…"; }, 12000);
 }
-window.addEventListener("offline", () => { if ($("splash").style.display !== "none") offline(); });
+// ---- messages from the CRM (only from Google's sandbox domain or the CRM's own address) ----
+function trusted(o) { try { const h = new URL(o).hostname; return /\.googleusercontent\.com$/.test(h) || o === appOrigin; } catch (e) { return false; } }
+window.addEventListener("message", e => {
+  if (!trusted(e.origin)) return;
+  const m = e.data || {};
+  if (m.t === "ikjon-cat" && Array.isArray(m.products)) {
+    child = { win: e.source, origin: e.origin };
+    LS.set("ikj_cat", { at: m.at, staff: m.staff, on: !!m.on, max: Number(m.max) || 5000000, store: m.store, products: m.products.slice(0, 3000) });
+  }
+  if (m.t === "ikjon-ready") { child = { win: e.source, origin: e.origin }; childReady = true; sync(); }
+  if (m.t === "ikjon-sync-res") {
+    sending = false;
+    if (m.err) { if (m.err !== "login") toast("Oflayn cheklar yuborilmadi: " + m.err); return; }
+    const res = m.results || [], okIds = res.filter(r => r.ok).map(r => r.oid), bad = res.filter(r => !r.ok);
+    const rest = queue().filter(s => okIds.indexOf(s.oid) < 0).map(s => { const b = bad.find(r => r.oid === s.oid); if (b) s.err = b.msg; return s; });
+    LS.set("ikj_q", rest); updPill();
+    if (okIds.length) toast(okIds.length + " ta oflayn chek CRMga yozildi");
+    if (bad.length) toast(bad.length + " ta chek rad etildi: " + bad[0].msg);
+  }
+});
+function sync() {
+  const q = queue().filter(s => !s.err);
+  if (!q.length || !child || !childReady || sending || !navigator.onLine) return;
+  sending = true; setTimeout(() => { sending = false; }, 30000);
+  try { child.win.postMessage({ t: "ikjon-sync", sales: q.slice(0, 50) }, child.origin); } catch (e) { sending = false; }
+}
+// ---- offline POS ----
+function openPos() {
+  const c = catalog(); if (!c || !c.on) { toast("Oflayn sotuv uchun avval internet bilan CRMga bir marta kiring."); return; }
+  const age = c.at ? Math.round((Date.now() - new Date(c.at).getTime()) / 864e5) : 99;
+  $("pos-warn").innerHTML = "Internet yoʻq — chek <b>telefonda saqlanadi</b> va internet qaytganda CRMga oʻzi yoziladi. Faqat <b>naqd</b>, nasiya va chegirma yoʻq, bitta chek " + fmt(c.max) + " soʻmgacha. Sotuvchi: <b>" + esc(c.staff ? c.staff.name : "—") + "</b>. <b>Fiskal chekni kassadan bering.</b>" + (age >= 3 ? " <span style='color:var(--red)'>Narxlar " + age + " kun oldingi — ehtiyot boʻling.</span>" : "");
+  $("pos").style.display = "flex"; $("q").value = ""; drawList(); drawCart();
+}
+function drawList() {
+  const c = catalog(), q = $("q").value.trim().toLowerCase();
+  const l = (c.products || []).filter(p => !q || String(p[1]).toLowerCase().includes(q) || String(p[0]).toLowerCase().includes(q)).slice(0, 80);
+  $("plist").innerHTML = l.map(p => '<div class="pr"><div class="n">' + esc(p[1]) + '<small>' + esc(p[0]) + ' · ' + esc(p[2]) + (Number(p[4]) <= 0 ? ' · omborda yoʻq' : '') + '</small></div><div class="pp">' + fmt(p[3]) + '</div><button class="b s p" data-add="' + esc(p[0]) + '">+</button></div>').join("") || '<p style="color:var(--muted)">Topilmadi.</p>';
+}
+function drawCart() {
+  const c = catalog(), tot = cart.reduce((a, i) => a + i.qty * i.price, 0), over = tot > c.max;
+  $("cart").innerHTML = cart.length ? cart.map((i, k) => '<div class="ci"><div class="n">' + esc(i.name) + '<br><small style="color:var(--muted)">' + fmt(i.price) + ' / ' + esc(i.unit) + '</small></div><input type="number" min="0" step="any" inputmode="decimal" value="' + i.qty + '" data-q="' + k + '"><button class="b s" data-del="' + k + '">✕</button></div>').join("") +
+    '<div class="tot"><span>Jami (naqd)</span><span style="color:' + (over ? "var(--red)" : "inherit") + '">' + fmt(tot) + ' soʻm</span></div>' + (over ? '<div style="color:var(--red);font-size:13px">Limitdan oshdi (' + fmt(c.max) + '). Chekni boʻling yoki internet qaytishini kuting.</div>' : '') +
+    '<button class="b p" id="pos-save" style="width:100%" ' + (over || !tot ? "disabled" : "") + '>Naqd sotuvni saqlash</button>' : '<p style="color:var(--muted);margin:4px 0">Mahsulot qoʻshing.</p>';
+  updPill();
+}
+$("plist").addEventListener("click", e => { const b = e.target.closest("[data-add]"); if (!b) return; const p = catalog().products.find(x => x[0] === b.dataset.add); if (!p) return;
+  const ex = cart.find(i => i.code === p[0]); if (ex) ex.qty = Math.round((ex.qty + 1) * 1000) / 1000; else cart.push({ code: p[0], name: p[1], unit: p[2], price: Number(p[3]), qty: 1 }); drawCart(); });
+$("cart").addEventListener("input", e => { const k = e.target.dataset.q; if (k === undefined) return; cart[k].qty = Math.max(0, Number(e.target.value) || 0); const c = catalog(), tot = cart.reduce((a, i) => a + i.qty * i.price, 0);
+  const t = $("cart").querySelector(".tot span:last-child"); if (t) { t.textContent = fmt(tot) + " soʻm"; t.style.color = tot > c.max ? "var(--red)" : "inherit"; } const sb = $("pos-save"); if (sb) sb.disabled = !(tot > 0 && tot <= c.max); });
+$("cart").addEventListener("click", e => {
+  const d = e.target.closest("[data-del]"); if (d) { cart.splice(Number(d.dataset.del), 1); drawCart(); return; }
+  if (e.target.id !== "pos-save") return;
+  const c = catalog(), items = cart.filter(i => i.qty > 0), tot = items.reduce((a, i) => a + i.qty * i.price, 0);
+  if (!items.length || tot > c.max) return;
+  const q = queue(); q.push({ oid: "OF" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), at: now16(), by: c.staff ? c.staff.name : "", staff: c.staff ? c.staff.id : "", items: items.map(i => ({ code: i.code, qty: i.qty, price: i.price })), total: Math.round(tot) });
+  if (!LS.set("ikj_q", q)) { toast("Telefon xotirasiga yozib boʻlmadi!"); return; }
+  cart = []; drawCart(); toast("Saqlandi. Internet qaytganda CRMga yoziladi."); sync();
+});
+$("q").addEventListener("input", drawList);
+$("pos-x").addEventListener("click", () => { $("pos").style.display = "none"; if (navigator.onLine && !frameLoaded) location.reload(); });
+$("go-pos").addEventListener("click", openPos);
+$("pill").addEventListener("click", () => { if (!navigator.onLine) openPos(); else { sync(); toast(childReady ? "Yuborilmoqda…" : "CRMga kiring — cheklar oʻzi yuboriladi."); } });
+window.addEventListener("offline", () => { if ($("splash").style.display !== "none") offline(); updPill(); });
+window.addEventListener("online", () => { updPill(); if (!frameLoaded) location.reload(); else setTimeout(sync, 2000); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+updPill();
 start();
 </script>
 </body>
