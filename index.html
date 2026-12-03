@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ikjon Qurilish CRM</title>
+<meta name="application-name" content="Ikjon Qurilish CRM">
+<meta name="apple-mobile-web-app-title" content="Ikjon Qurilish CRM">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#24525F">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  :root{--bg:#FFF4EC;--ink:#1B4369;--gold:#F9F8AF}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+  #app{position:fixed;inset:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);background:#fff}
+  #app iframe{border:0;width:100%;height:100%;display:block;background:#fff}
+  #splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg);z-index:2;transition:opacity .35s}
+  #splash img{width:96px;height:96px;border-radius:22px}
+  #splash h1{margin:0;font-size:20px;font-weight:700}
+  #splash p{margin:0;font-size:14px;opacity:.8;text-align:center;padding:0 24px}
+  .bar{width:140px;height:4px;border-radius:4px;background:rgba(27,67,105,.15);overflow:hidden}
+  .bar i{display:block;width:40%;height:100%;background:#24525F;animation:mv 1.1s ease-in-out infinite}
+  @keyframes mv{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+  #off{display:none;margin-top:8px}
+  #off button{font:inherit;font-weight:600;padding:10px 18px;border-radius:10px;border:0;background:#24525F;color:#fff}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="splash">
+  <img src="icons/icon-192.png" alt="">
+  <h1>Ikjon Qurilish CRM</h1>
+  <p id="msg">Yuklanmoqda…</p>
+  <div class="bar" id="bar"><i></i></div>
+  <div id="off"><button onclick="location.reload()">Qayta urinish</button></div>
+</div>
+<script>
+// CRM manzili (Apps Script → Joylashtirish → Web ilova URL). Oʻzgarsa, faqat shu qatorni almashtiring.
+const APP_URL = "https://script.google.com/macros/s/AKfycby3m1hffxESp9ARFhSoAtyB_Kd9XLmM7w0ZUNKM4UPPyaDpcPDENCsWxzuaDHwzvp3A/exec";
+
+const $ = id => document.getElementById(id);
+function offline(){ $("msg").textContent = "Internet yoʻq. Ulanib, qayta urinib koʻring."; $("bar").style.display = "none"; $("off").style.display = "block"; }
+function start(){
+  if (!navigator.onLine) { offline(); return; }
+  // QR yorliqdan ochilgan boʻlsa (…?p=KOD) — parametrlarni CRMga uzatamiz
+  const q = location.search ? (APP_URL.includes("?") ? "&" : "?") + location.search.slice(1) : "";
+  const f = document.createElement("iframe");
+  f.src = APP_URL + q;
+  f.title = "Ikjon Qurilish CRM";
+  f.allow = "camera *; clipboard-read *; clipboard-write *; fullscreen *; web-share *";
+  f.referrerPolicy = "no-referrer-when-downgrade";
+  f.onload = () => { $("splash").style.opacity = "0"; setTimeout(() => $("splash").style.display = "none", 400); };
+  $("app").appendChild(f);
+  setTimeout(() => { if ($("splash").style.display !== "none") $("msg").textContent = "Internet sekin — biroz kuting…"; }, 12000);
+}
+window.addEventListener("offline", () => { if ($("splash").style.display !== "none") offline(); });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+start();
+</script>
+</body>
+</html>
